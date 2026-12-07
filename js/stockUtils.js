@@ -256,6 +256,11 @@ async function getOrdenesConEstado() {
       // Sheet. Con esto se puede calcular la dosis real (aplicado ÷ has
       // reales) para comparar contra la dosis sugerida una vez terminada.
       const hasAplicadas = Math.round(aplicacionesOrden.reduce((s, a) => s + (a.hectareas || 0), 0) * 100) / 100;
+      // Fecha en que se realizó: la de la última aplicación cargada (no la programada).
+      const fechaRealizada = aplicacionesOrden.reduce((m, a) => {
+        const f = String(a.fecha || "").slice(0, 10);
+        return f > m ? f : m;
+      }, "");
       // Cada producto planificado ahora se carga como dosis por hectárea
       // (no como cantidad total fija) — la necesidad total se calcula acá
       // multiplicando por las has de la orden, nunca se guarda, mismo
@@ -282,6 +287,7 @@ async function getOrdenesConEstado() {
         ...o,
         has,
         hasAplicadas,
+        fechaRealizada,
         lotes,
         lotesFaltantes,
         lotesAplicadosCount: lotes.length - lotesFaltantes.length,

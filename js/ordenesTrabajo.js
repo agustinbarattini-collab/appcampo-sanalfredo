@@ -197,11 +197,12 @@ function renderListadoRealizadas(lista, ordenes, hayFiltro, recargar) {
     const det = document.createElement("details");
     det.className = "orden-realizada";
     det.innerHTML = `
-      <summary>${lotesTxt} — ${formatearFechaCorta(o.fechaAsignacion)}</summary>
+      <summary>${lotesTxt} — ${formatearFechaCorta(o.fechaRealizada || o.fechaAsignacion)}</summary>
       <div style="padding-top:8px;">
         <div><strong>${o.nombre}</strong></div>
         ${o.observaciones ? `<div class="muted">Observaciones: ${o.observaciones}</div>` : ""}
         <div class="muted">Fecha: ${formatearFechaCorta(o.fechaAsignacion)}${o.fechaLimite ? " – " + formatearFechaCorta(o.fechaLimite) : ""}</div>
+        ${o.fechaRealizada ? `<div class="muted">Realizada: ${formatearFechaCorta(o.fechaRealizada)}</div>` : ""}
         <div class="muted">Has realizadas: ${o.hasAplicadas} ha</div>
         ${tablaProductosRealizada(o)}
         <div class="hidden" data-zona></div>
