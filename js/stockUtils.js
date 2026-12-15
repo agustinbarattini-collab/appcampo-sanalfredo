@@ -96,6 +96,29 @@ async function getStockGranosPorCultivo() {
     .sort((a, b) => a.cultivo.localeCompare(b.cultivo));
 }
 
+// Igual que getStockGranosPorCultivo, pero separado por campaña: [{ campaniaNombre, cultivos: [{ cultivo, kg }] }].
+// La campaña más nueva primero; los silos sin campaña van al final.
+async function getStockGranosPorCampania() {
+  const silos = await getSilosBolsaConStock();
+  const porCampania = new Map();
+  for (const s of silos) {
+    if (s.kgResidual <= 0) continue;
+    const campania = (s.campaniaNombre || "").trim();
+    const cultivo = s.cultivo?.trim() || "Sin cultivo";
+    if (!porCampania.has(campania)) porCampania.set(campania, {});
+    const cultivos = porCampania.get(campania);
+    cultivos[cultivo] = (cultivos[cultivo] || 0) + s.kgResidual;
+  }
+  return [...porCampania.entries()]
+    .sort(([a], [b]) => (a === "" ? 1 : b === "" ? -1 : b.localeCompare(a)))
+    .map(([campaniaNombre, cultivos]) => ({
+      campaniaNombre,
+      cultivos: Object.entries(cultivos)
+        .map(([cultivo, kg]) => ({ cultivo, kg }))
+        .sort((a, b) => a.cultivo.localeCompare(b.cultivo)),
+    }));
+}
+
 async function getInsumosConStock() {
   const [insumos, movs] = await Promise.all([dbGetAll("insumos"), dbGetAll("movimientosInsumos")]);
   return insumos.map((i) => {
@@ -304,6 +327,7 @@ export {
   getSilosBolsaConStock,
   agruparSilosPorNombreCultivo,
   getStockGranosPorCultivo,
+  getStockGranosPorCampania,
   getInsumosConStock,
   getStockPorGalpon,
   getSaldoInsumosPendientes,

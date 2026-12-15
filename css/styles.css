@@ -204,6 +204,31 @@ button:disabled {
   color: #4a5a4c;
 }
 
+/* Stock de granos por campaña (Carga de Granos): una fila por campaña, con los cultivos como etiquetas. */
+.stock-campania { padding: 8px 0; border-top: 1px solid #eceeeb; }
+.stock-campania:first-of-type { border-top: none; padding-top: 0; }
+.stock-campania:last-child { padding-bottom: 0; }
+.stock-campania-titulo {
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  margin-bottom: 6px;
+  font-size: 0.75rem;
+  font-weight: 600;
+  color: #4a5a4c;
+}
+.stock-campania-activa {
+  font-size: 0.65rem;
+  font-weight: 500;
+  padding: 1px 7px;
+  border-radius: 8px;
+  background: var(--color-primario);
+  color: #fff;
+}
+.stock-campania-pills { display: flex; flex-wrap: wrap; gap: 6px; }
+.stock-campania-pills .pill { font-size: 0.8rem; padding: 3px 10px; }
+.stock-campania-pills .pill strong { font-weight: 600; }
+
 .pill.pendiente { background: #fdecea; color: #c0392b; }
 .pill.sincronizado { background: #e6f4ea; color: var(--color-primario); }
 

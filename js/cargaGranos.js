@@ -1,6 +1,6 @@
 import { dbGetAll, dbGet, dbPut, uid } from "./db.js";
 import { guardarEdicion, eliminarRegistro, listarCambios, claveDe } from "./cambios.js";
-import { getSilosBolsaConStock, getStockGranosPorCultivo, agruparSilosPorNombreCultivo } from "./stockUtils.js";
+import { getSilosBolsaConStock, getStockGranosPorCampania, agruparSilosPorNombreCultivo } from "./stockUtils.js";
 import { parseNumero, formatearFechaCorta, asegurarOpcion } from "./ui.js";
 
 const STORE = "cargasGranos";
@@ -51,17 +51,26 @@ async function poblarCorredorSelect(select) {
     corredores.map((c) => `<option value="${c.id}">${c.nombre}</option>`).join("");
 }
 
-function renderStockGranosCard(container, stock) {
+// Una fila por campaña (la más nueva arriba) con los cultivos de esa campaña como etiquetas.
+function renderStockGranosCard(container, stockPorCampania, campaniaActiva) {
   const el = container.querySelector("#stockGranosCard");
   if (!el) return;
+  const activa = campaniaActiva ? campaniaActiva.nombre : "";
   el.innerHTML = `
     <h2 style="margin-top:0;">Stock de granos (Silos Bolsa)</h2>
     ${
-      stock.length === 0
+      stockPorCampania.length === 0
         ? '<div class="empty-state">No queda stock positivo en silos bolsa activos.</div>'
-        : `<div style="display:flex; flex-wrap:wrap; gap:8px;">
-            ${stock.map((s) => `<div class="pill">${s.cultivo}: ${s.kg.toLocaleString("es-AR")} kg</div>`).join("")}
+        : stockPorCampania
+            .map(
+              (c) => `<div class="stock-campania">
+            <div class="stock-campania-titulo">${c.campaniaNombre ? "Campaña " + c.campaniaNombre : "Sin campaña"}${c.campaniaNombre && c.campaniaNombre === activa ? '<span class="stock-campania-activa">activa</span>' : ""}</div>
+            <div class="stock-campania-pills">
+              ${c.cultivos.map((s) => `<span class="pill"><strong>${s.cultivo}</strong> ${s.kg.toLocaleString("es-AR")} kg</span>`).join("")}
+            </div>
           </div>`
+            )
+            .join("")
     }
   `;
 }
@@ -124,7 +133,7 @@ const cargaGranosView = {
       dbGetAll("corredores"),
       dbGetAll("campanias"),
       dbGetAll("planSiembra"),
-      getStockGranosPorCultivo(),
+      getStockGranosPorCampania(),
     ]);
 
     if (lotes.length === 0 && silos.length === 0) {
@@ -295,7 +304,7 @@ const cargaGranosView = {
       <div class="card" id="listaCargas"></div>
     `;
 
-    if (silos.length > 0) renderStockGranosCard(container, stockGranos);
+    if (silos.length > 0) renderStockGranosCard(container, stockGranos, campaniaActiva);
 
     let gps = null;
 
