@@ -373,7 +373,21 @@ const MAESTROS_ETIQUETAS = {
   galpones: "Galpones",
 };
 
-async function importarMaestros() {
+// La importación de maestros la disparan varios lados a la vez (al abrir la app, al volver a
+// primer plano, cada 15 minutos). Si dos corrían juntas en un celular que todavía no tenía un
+// silo, las dos lo creaban y quedaban copias (la app suma sus kg: el stock salía duplicado).
+// Con esto, si ya hay una en curso, la segunda espera y usa su resultado.
+let importacionMaestrosEnCurso = null;
+function importarMaestros() {
+  if (!importacionMaestrosEnCurso) {
+    importacionMaestrosEnCurso = importarMaestrosAhora().finally(() => {
+      importacionMaestrosEnCurso = null;
+    });
+  }
+  return importacionMaestrosEnCurso;
+}
+
+async function importarMaestrosAhora() {
   if (!APP_CONFIG.sheetsWebAppUrl) {
     return { ok: false, error: "La sincronización no está configurada." };
   }
@@ -421,12 +435,15 @@ async function importarMaestros() {
     const existentes = await dbGetAll("silosBolsa");
     let nuevos = 0;
     let actualizados = 0;
+    const clavesDePlanilla = new Map(); // nombre|cultivo|campaña → cuántas filas tiene en la planilla
     for (const fila of filas) {
       const nombre = String(fila.nombre || "").trim();
       if (!nombre) continue;
       const cultivo = String(fila.cultivo || "").trim();
       const campaniaNombre = String(fila.campaniaNombre || "").trim();
       const campaniaId = campaniaNombre ? await resolverIdPorNombre("campanias", campaniaNombre, { activa: false }) : null;
+      const claveFila = nombre.toLowerCase() + "|" + cultivo.toLowerCase() + "|" + (campaniaId || "");
+      clavesDePlanilla.set(claveFila, (clavesDePlanilla.get(claveFila) || 0) + 1);
       const mismoNombre = (s) => s.nombre.trim().toLowerCase() === nombre.toLowerCase();
       const mismoNombreCultivo = (s) => mismoNombre(s) && (s.cultivo || "").trim().toLowerCase() === cultivo.toLowerCase();
       // Un registro "cascarón" es uno creado por resolverIdPorNombre() al
@@ -461,7 +478,8 @@ async function importarMaestros() {
       if (existente) actualizados++;
       else nuevos++;
     }
-    resumen[MAESTROS_ETIQUETAS.silosBolsa] = { nuevos, actualizados };
+    const unificados = await unificarSilosDuplicados(clavesDePlanilla);
+    resumen[MAESTROS_ETIQUETAS.silosBolsa] = { nuevos, actualizados, unificados };
   }
 
   // Plan de Siembra: clave compuesta (loteNombre + cultivo + campañaNombre),
@@ -519,6 +537,45 @@ async function importarMaestros() {
   // Viene en la misma respuesta de "leerMaestros" — ver forzarResetTelefonos()
   // en Code.gs y verificarResetRemoto() en app.js.
   return { ok: true, resumen, resetVersion: Number(data.resetVersion) || 0 };
+}
+
+// Autorreparación: un mismo silo (nombre + cultivo + campaña) que la planilla trae UNA sola vez
+// pero que en el celular quedó repetido (ver importarMaestros). Se deja el más antiguo —el que
+// la importación ya actualizó—, se apuntan a él las cargas que usaban una copia y se borran las
+// copias. Los silos que la planilla repite a propósito (más de una fila) no se tocan.
+async function unificarSilosDuplicados(clavesDePlanilla) {
+  const grupos = new Map();
+  for (const s of await dbGetAll("silosBolsa")) {
+    const clave = String(s.nombre || "").trim().toLowerCase() + "|" + String(s.cultivo || "").trim().toLowerCase() + "|" + (s.campaniaId || "");
+    if (!grupos.has(clave)) grupos.set(clave, []);
+    grupos.get(clave).push(s);
+  }
+  let unificados = 0;
+  for (const [clave, miembros] of grupos) {
+    if (miembros.length < 2 || clavesDePlanilla.get(clave) !== 1) continue;
+    miembros.sort((a, b) => (a.id < b.id ? -1 : a.id > b.id ? 1 : 0));
+    const [principal, ...copias] = miembros;
+    const idsCopias = new Set(copias.map((m) => m.id));
+    for (const c of await dbGetAll("cargasGranos")) {
+      const nueva = { ...c };
+      let cambio = false;
+      for (const pre of ["origen", "origen2", "origen3"]) {
+        if (nueva[pre + "Tipo"] === "silo" && idsCopias.has(nueva[pre + "Id"])) {
+          nueva[pre + "Id"] = principal.id;
+          cambio = true;
+        }
+      }
+      if (cambio) await dbPut("cargasGranos", nueva);
+    }
+    // El silo cuenta como finalizado solo si todas sus copias lo estaban (igual que al agruparlas).
+    if (!miembros.every((m) => m.finalizado)) {
+      const { finalizado, fechaFinalizacion, ...abierto } = principal;
+      await dbPut("silosBolsa", abierto);
+    }
+    for (const m of copias) await dbDelete("silosBolsa", m.id);
+    unificados += copias.length;
+  }
+  return unificados;
 }
 
 // ---------------------------------------------------------------------------
