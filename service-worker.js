@@ -1,4 +1,4 @@
-const CACHE_NAME = "appcampo-sanalfredo-v33";
+const CACHE_NAME = "appcampo-sanalfredo-v34";
 const APP_SHELL = [
   "./",
   "./index.html",
@@ -19,6 +19,8 @@ const APP_SHELL = [
   "./js/aplicacionesFitosanitarios.js",
   "./js/siembra.js",
   "./js/ordenesTrabajo.js",
+  "./js/reasignarOrden.js",
+  "./js/editarOrden.js",
   "./js/stockUtils.js",
   "./js/ui.js",
   "./icons/icon-192.png",

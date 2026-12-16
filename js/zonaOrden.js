@@ -39,6 +39,19 @@ function puedeEditarZonas() {
   }
 }
 
+// Prende o apaga el modo edición en este celular (lo usa el botón ✏️ de Órdenes).
+// Devuelve cómo quedó: true = activado.
+function alternarModoEditor() {
+  if (APP_CONFIG.contratistaFijo) return false;
+  try {
+    if (puedeEditarZonas()) localStorage.removeItem(CLAVE_EDITOR);
+    else localStorage.setItem(CLAVE_EDITOR, "1");
+  } catch (_) {
+    toast("No se pudo cambiar el modo en este celular.");
+  }
+  return puedeEditarZonas();
+}
+
 function conectarGestoEditor(elemento, onCambio) {
   let toques = 0;
   let timer = null;
@@ -765,4 +778,4 @@ async function montarZonaEnOrden(contenedor, orden, { editable = false, onCambio
   );
 }
 
-export { puedeEditarZonas, conectarGestoEditor, parseZona, areaHa, abrirMapaZona, montarZonaEnOrden };
+export { puedeEditarZonas, alternarModoEditor, conectarGestoEditor, parseZona, areaHa, abrirMapaZona, montarZonaEnOrden };

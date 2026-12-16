@@ -229,6 +229,25 @@ button:disabled {
 .stock-campania-pills .pill { font-size: 0.8rem; padding: 3px 10px; }
 .stock-campania-pills .pill strong { font-weight: 600; }
 
+/* Reasignar una orden a otro contratista (Órdenes → Pendientes, modo edición). */
+.ot-titulo { display: flex; align-items: center; justify-content: space-between; gap: 8px; }
+.ot-titulo h2 { margin-bottom: 4px; }
+.ot-lapiz { width: auto; margin: 0 0 4px; padding: 5px 12px; border-radius: 16px; border: 1px solid #c9d1c8; background: #fff; color: #4a5a4c; font-size: 0.8rem; }
+.ot-lapiz.activo { background: var(--color-primario); border-color: var(--color-primario); color: #fff; }
+.ro-fila { display: flex; align-items: center; justify-content: space-between; gap: 8px; margin: 4px 0; }
+.ro-fila button, .ro-aviso button { padding: 4px 10px; font-size: 0.75rem; width: auto; margin: 0; }
+.ro-aviso { margin: 4px 0; padding: 6px 8px; border-radius: 8px; background: #fff6e5; color: #8a5a00; font-size: 0.8rem; }
+.ro-aviso button { margin-left: 4px; }
+.ro-form { margin: 6px 0; padding: 8px; border-radius: 8px; background: #f4f6f4; }
+.ro-form select { margin: 6px 0; }
+.ro-botones { display: flex; gap: 8px; }
+.eo-boton { margin: 6px 0 2px; }
+.eo-boton button, .ro-form .eo-fila button, .ro-form > button { width: auto; padding: 4px 10px; font-size: 0.75rem; margin: 0; }
+.eo-fila { display: grid; grid-template-columns: 1fr 72px 46px auto; align-items: center; gap: 6px; margin-bottom: 6px; }
+.eo-fila select, .eo-fila input { margin: 0; min-width: 0; }
+.eo-unidad { white-space: nowrap; }
+.ro-botones button { width: auto; padding: 6px 14px; font-size: 0.85rem; }
+
 .pill.pendiente { background: #fdecea; color: #c0392b; }
 .pill.sincronizado { background: #e6f4ea; color: var(--color-primario); }
 
