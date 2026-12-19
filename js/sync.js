@@ -432,6 +432,12 @@ async function syncAll(onProgress) {
       const items = await dbGetAll(store);
       const pendientes = items.filter((r) => !r.sincronizado);
       for (const registro of pendientes) {
+        // Órdenes sin lotes: son las referencias vacías que versiones anteriores dejaban
+        // como pendientes. Las órdenes de verdad nacen en la planilla: no se suben.
+        if (tipo === "ordenTrabajo" && (registro.lotes || []).length === 0) {
+          await dbPut(store, { ...registro, sincronizado: true });
+          continue;
+        }
         try {
           const payload = limpiarPayload(flatten(registro));
           if (registro.foto && !registro.fotoUrl) {
@@ -763,6 +769,9 @@ async function resolverOrden(ordenTrabajoNombre, contratistaNombre) {
       contratistaId,
       contratistaNombre: String(contratistaNombre || "").trim(),
       fechaCreacion: new Date().toISOString(),
+      // Es solo una referencia local hasta que llegue la orden de la planilla: si quedara
+      // como pendiente se subiría como una fila nueva casi vacía, tapando a la original.
+      sincronizado: true,
     };
     await dbPut("ordenesTrabajo", orden);
   }
@@ -1028,6 +1037,11 @@ async function unflattenOrdenTrabajo(fila) {
   const nombreOrden = String(fila.nombre || "").trim();
   const existentes = await dbGetAll("ordenesTrabajo");
   const existente = existentes.find((o) => o.nombre.trim().toLowerCase() === nombreOrden.toLowerCase());
+  // Fila repetida sin lotes ni productos (la dejaban versiones anteriores): no pisa a la
+  // orden completa que ya se trajo con el mismo nombre.
+  if (lotes.length === 0 && productosPlanificados.length === 0 && existente && (existente.lotes || []).length > 0) {
+    return existente;
+  }
   // "id" ahora es una columna que llena el sistema, no el asesor (queda
   // pintada de gris en la Sheet) — para una orden realmente nueva, casi
   // siempre va a venir vacía, así que hace falta generar un id acá mismo en
