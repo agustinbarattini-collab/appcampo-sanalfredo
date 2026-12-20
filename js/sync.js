@@ -640,6 +640,11 @@ async function importarMaestrosAhora() {
     const planesConActividad = new Set([...avances.map((a) => a.planId), ...cierres.map((c) => c.planId)]);
     let nuevos = 0;
     let actualizados = 0;
+    const delMismoLote = (a, b) => a.loteId === b.loteId && (a.campaniaId || null) === (b.campaniaId || null);
+    const mismoPlan = (a, b) => delMismoLote(a, b) && a.cultivo.trim().toLowerCase() === b.cultivo.trim().toLowerCase();
+    // Primero se leen todas las filas: para saber si una es la corrección de un
+    // plan viejo hay que saber qué otras filas tiene ese lote en la planilla.
+    const planilla = [];
     for (const fila of filas) {
       const loteNombre = String(fila.loteNombre || "").trim();
       const cultivo = String(fila.cultivo || "").trim();
@@ -647,18 +652,21 @@ async function importarMaestrosAhora() {
       if (!loteNombre || !cultivo) continue;
       const loteId = await resolverIdPorNombre("lotes", loteNombre);
       const campaniaId = campaniaNombre ? await resolverIdPorNombre("campanias", campaniaNombre, { activa: false }) : null;
-      let existente = existentes.find(
-        (p) => p.loteId === loteId && p.cultivo.trim().toLowerCase() === cultivo.toLowerCase() && (p.campaniaId || null) === campaniaId
-      );
+      planilla.push({ fila, loteId, loteNombre, cultivo, campaniaId, campaniaNombre });
+    }
+    const sinPlan = planilla.filter((f) => !existentes.some((p) => mismoPlan(p, f)));
+    for (const f of planilla) {
+      const { fila, loteId, loteNombre, cultivo, campaniaId, campaniaNombre } = f;
+      let existente = existentes.find((p) => mismoPlan(p, f));
       if (!existente) {
+        // Candidato a corregir: un plan del lote sin actividad que ya no figure
+        // en ninguna fila. Un plan que sigue en la planilla nunca se renombra
+        // (antes, al agregar una fila a un lote, se pisaban entre sí).
         const candidatos = existentes.filter(
-          (p) => p.loteId === loteId && (p.campaniaId || null) === campaniaId && !planesConActividad.has(p.id)
+          (p) => delMismoLote(p, f) && !planesConActividad.has(p.id) && !planilla.some((otra) => mismoPlan(p, otra))
         );
-        // Solo se toma como corrección si hay exactamente un candidato sin
-        // actividad — con más de uno no hay forma confiable de saber cuál
-        // corregir, así que en ese caso se crea uno nuevo (más seguro que
-        // adivinar mal).
-        if (candidatos.length === 1) existente = candidatos[0];
+        // Solo si no hay duda: un plan viejo y una sola fila nueva para ese lote.
+        if (candidatos.length === 1 && sinPlan.filter((otra) => delMismoLote(otra, f)).length === 1) existente = candidatos[0];
       }
       const record = existente
         ? { ...existente }
