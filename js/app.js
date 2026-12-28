@@ -5,6 +5,7 @@ import { siembraView } from "./siembra.js";
 import { ordenesTrabajoView } from "./ordenesTrabajo.js";
 import { maestrosHubView } from "./maestrosHub.js";
 import { APP_CONFIG } from "./config.js";
+import { faltaClave, iniciarClave } from "./clave.js";
 import { syncAll, pullAll, importarMaestros, contarPendientes } from "./sync.js";
 import { borrarTodoLocal } from "./db.js";
 
@@ -59,6 +60,11 @@ async function updateSyncStatus() {
   const el = document.getElementById("syncStatus");
   if (!el || !APP_CONFIG.sheetsWebAppUrl) return;
   el.classList.remove("hidden");
+  if (faltaClave()) {
+    el.textContent = "Falta la clave (tocá acá)";
+    el.classList.remove("ok");
+    return;
+  }
   const pendientes = await contarPendientes();
   if (pendientes === 0) {
     el.textContent = "Todo sincronizado";
@@ -263,6 +269,7 @@ window.addEventListener("DOMContentLoaded", () => {
     });
   }
 
+  iniciarClave(runSync);
   updateOnlineBadge();
   if (navigator.onLine) runSync();
 });

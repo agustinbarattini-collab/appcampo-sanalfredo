@@ -4,8 +4,7 @@
  * y se despliega como Web App. Ver DUPLICAR.md para el paso a paso completo.
  */
 
-// Reemplazar por un texto random propio (no hace falta recordarlo, solo copiarlo a config.js).
-const SHARED_SECRET = "SAA2026";
+// La clave de acceso no va en el código: ver Claves.gs.
 
 // Nombre de la empresa: se usa para armar la carpeta de Drive donde se guardan
 // las fotos (ver guardarFotoEnDrive), para que quede clara la separación entre
@@ -565,7 +564,7 @@ function backfillKgOrigen1CargaGranos() {
 function doPost(e) {
   try {
     const body = JSON.parse(e.postData.contents);
-    if (body.token !== SHARED_SECRET) {
+    if (!claveValida(body.token)) {
       return respond({ ok: false, error: "token inválido" });
     }
 

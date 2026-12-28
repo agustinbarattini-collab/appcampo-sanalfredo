@@ -82,9 +82,11 @@ login de Google, así que lo tiene que hacer la persona dueña de esa cuenta.
 1. Crear una Google Sheet nueva (en blanco), nombrarla por ejemplo
    "NombreEmpresa - App de Campo".
 2. Extensiones → Apps Script. Borrar el contenido de `Code.gs` y pegar el
-   contenido de `google-apps-script/Code.gs` de este repo.
-3. En la línea `const SHARED_SECRET = "..."`, reemplazar por un texto propio
-   al azar (no hace falta que sea complejo ni recordarlo, solo copiarlo).
+   contenido de `google-apps-script/Code.gs` de este repo. Crear otro archivo
+   llamado `Claves` y pegar `google-apps-script/Claves.gs`.
+3. Configuración del proyecto (engranaje) → Propiedades de la secuencia de
+   comandos → agregar `CLAVE_APP` con una clave al azar de 12 caracteres o más.
+   **Nunca escribir la clave en un archivo de este repo: es público.**
 4. En el editor, elegir la función `setup` en el selector de funciones (arriba)
    y tocar ▶ Ejecutar. Google va a pedir autorización la primera vez — es
    normal, aceptar. Esto crea las 5 pestañas de datos (Carga de Granos,
@@ -98,9 +100,10 @@ login de Google, así que lo tiene que hacer la persona dueña de esa cuenta.
 6. En `js/config.js` de la carpeta de esa empresa, completar:
    ```js
    sheetsWebAppUrl: "https://script.google.com/macros/s/AKfy.../exec",
-   sheetsSyncToken: "el-mismo-texto-que-pusiste-en-SHARED_SECRET",
    ```
 7. `git add`, `git commit`, `git push` para publicar el cambio.
+8. Pasarle a cada usuario el link con la clave: `https://<usuario>.github.io/appcampo-nombreempresa/#clave=LA-CLAVE`
+   (o la clave sola, para escribirla cuando la app la pide).
 
 Desde ese momento, cada vez que el celular con la app instalada recupera
 conexión: (1) manda los registros pendientes (Carga de Granos, Insumos,

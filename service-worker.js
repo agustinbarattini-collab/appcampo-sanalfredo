@@ -1,10 +1,11 @@
-const CACHE_NAME = "appcampo-sanalfredo-v36";
+const CACHE_NAME = "appcampo-sanalfredo-v37";
 const APP_SHELL = [
   "./",
   "./index.html",
   "./manifest.json",
   "./css/styles.css",
   "./js/config.js",
+  "./js/clave.js",
   "./js/db.js",
   "./js/app.js",
   "./js/sync.js",
